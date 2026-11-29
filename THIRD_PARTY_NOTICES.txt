@@ -1,0 +1,25 @@
+Home Hub third-party notices
+
+The application web interface is original HTML, CSS and JavaScript. It loads
+no CDN scripts, external fonts or third-party artwork.
+
+Android SDK and Java platform APIs are provided by the operating system.
+Android Gradle Plugin and the Gradle build system are build dependencies;
+they are not covered by this project's MIT license.
+
+The Gradle wrapper scripts and wrapper JAR are from Gradle and are licensed
+under Apache License 2.0. Preserve their embedded copyright/license notices.
+A copy of the Apache License 2.0 terms is included at android/gradle/APACHE-2.0.txt,
+transcribed from the Gradle v8.14.3 upstream LICENSE. Wrapper copyright/license
+headers remain intact. Gradle distribution dependencies are downloaded by the
+wrapper, not included as application runtime dependencies.
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+Home Assistant, Tapo, Philips Hue and Govee names belong to their respective
+owners. This project is independent and not endorsed by those organizations.
+Brand names do not imply universal device support. The first milestone uses
+the user's existing Home Assistant installation, not direct brand pairing.
+
+Before any public binary release, review the resolved Android dependencies
+and include any additional applicable notices. This file is not a claim
+that a complete dependency or trademark review has been performed.

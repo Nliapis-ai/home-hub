@@ -1,0 +1,16 @@
+{
+  "name": "home-hub-dashboard",
+  "version": "0.3.0",
+  "private": true,
+  "description": "A local-first Android dashboard for your own Home Assistant lights.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test web/tests/*.test.mjs",
+    "test:browser": "node scripts/browser-smoke.mjs",
+    "test:native": "node scripts/native-smoke.mjs",
+    "sync:android": "node scripts/sync-android.mjs",
+    "check:release": "node scripts/check-release.mjs"
+  },
+  "engines": { "node": ">=22" }
+}
