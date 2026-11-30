@@ -10,7 +10,8 @@
     "test:browser": "node scripts/browser-smoke.mjs",
     "test:native": "node scripts/native-smoke.mjs",
     "sync:android": "node scripts/sync-android.mjs",
-    "check:release": "node scripts/check-release.mjs"
+    "check:release": "node scripts/check-release.mjs",
+    "verify:apk": "node scripts/verify-apk.mjs"
   },
   "engines": { "node": ">=22" }
 }

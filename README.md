@@ -16,6 +16,9 @@ equipment. Current verification results must be checked before distributing an A
   does not reduce the token's server-side privileges.
 - Network access from the Android device to Home Assistant.
 
+Maintainers: [docs/RELEASING.md](docs/RELEASING.md) describes owner-held release
+signing. No release APK has been published yet.
+
 See [docs/DEVICES.md](docs/DEVICES.md) for adding Tapo, Hue and Govee devices to
 Home Assistant, [SECURITY.md](SECURITY.md) for the threat model and private
 reporting, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.

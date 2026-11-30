@@ -1,4 +1,16 @@
 apply plugin: 'com.android.application'
+
+// Release signing is opt-in and reads only environment variables, so no key
+// material or password is ever stored in the repository. Without them the
+// release build stays unsigned (fine for contributors and CI).
+def releaseKeystore = System.getenv('HOME_HUB_KEYSTORE')
+def releaseStorePassword = System.getenv('HOME_HUB_KEYSTORE_PASSWORD')
+def releaseKeyAlias = System.getenv('HOME_HUB_KEY_ALIAS')
+def releaseKeyPassword = System.getenv('HOME_HUB_KEY_PASSWORD')
+if (releaseKeystore && !(releaseStorePassword && releaseKeyAlias && releaseKeyPassword)) {
+    throw new GradleException('HOME_HUB_KEYSTORE is set, so HOME_HUB_KEYSTORE_PASSWORD, HOME_HUB_KEY_ALIAS and HOME_HUB_KEY_PASSWORD must be set too.')
+}
+
 android {
     namespace 'org.homehub.dashboard'
     compileSdk 36
@@ -11,4 +23,19 @@ android {
         versionName '0.3.1'
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    signingConfigs {
+        release {
+            if (releaseKeystore) {
+                storeFile file(releaseKeystore)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (releaseKeystore) signingConfig signingConfigs.release
+        }
+    }
 }

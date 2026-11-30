@@ -10,6 +10,8 @@ android/app/src/main/assets/web/
 *.aab
 *.jks
 *.keystore
+*.p12
+*.pfx
 *.hprof
 .env
 .env.*

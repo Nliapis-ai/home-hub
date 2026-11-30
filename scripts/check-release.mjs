@@ -21,7 +21,7 @@ async function scan(dir) {
     const full = path.join(dir, entry.name)
     if (entry.isSymbolicLink()) throw new Error('Review symlink before publishing')
     if (entry.isDirectory()) { await scan(full); continue }
-    if (/\.(mp3|glb|jks|keystore|hprof|apk|aab|jsonl)$/i.test(entry.name) || /^(ha\.json|\.env(?:\..*)?)$/.test(entry.name)) throw new Error('Private or unreviewed artifact: ' + path.relative(root, full))
+    if (/\.(mp3|glb|jks|keystore|p12|pfx|hprof|apk|aab|jsonl)$/i.test(entry.name) || /^(ha\.json|\.env(?:\..*)?)$/.test(entry.name)) throw new Error('Private or unreviewed artifact: ' + path.relative(root, full))
     if (!/\.(js|mjs|java|json|html|css|xml|gradle|properties|md|txt)$/i.test(entry.name)) continue
     const text = await fs.readFile(full, 'utf8')
     if (/eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}/.test(text)) throw new Error('Potential embedded credential; inspect locally')

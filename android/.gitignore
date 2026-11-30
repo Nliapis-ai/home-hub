@@ -3,4 +3,6 @@
 local.properties
 **/*.keystore
 **/*.jks
+**/*.p12
+**/*.pfx
 tests/out/
