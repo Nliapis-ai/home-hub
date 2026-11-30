@@ -16,6 +16,10 @@ equipment. Current verification results must be checked before distributing an A
   does not reduce the token's server-side privileges.
 - Network access from the Android device to Home Assistant.
 
+See [docs/DEVICES.md](docs/DEVICES.md) for adding Tapo, Hue and Govee devices to
+Home Assistant, [SECURITY.md](SECURITY.md) for the threat model and private
+reporting, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
+
 Home Hub does not directly pair Tapo, Hue or Govee devices. Add supported devices
 to Home Assistant using the appropriate integrations first. Available controls
 vary by device and integration. There is no claim of universal brand support.

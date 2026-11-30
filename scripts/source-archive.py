@@ -7,7 +7,7 @@ import zipfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'verification'
 EXCLUDED = {'node_modules', 'build', '.gradle', '.git', 'verification', '__pycache__', 'out'}
-ROOT_FILES = {'package.json', '.gitignore', 'LICENSE', 'README.md', 'THIRD_PARTY_NOTICES.txt'}
+ROOT_FILES = {'package.json', '.gitignore', 'LICENSE', 'README.md', 'THIRD_PARTY_NOTICES.txt', 'SECURITY.md', 'CONTRIBUTING.md'}
 ANDROID_FILES = {'.gitignore', 'build.gradle', 'settings.gradle', 'gradle.properties', 'gradlew', 'gradlew.bat'}
 
 
@@ -19,6 +19,8 @@ def included(file):
         raise RuntimeError('Review symlink before archiving: ' + str(rel))
     if len(rel.parts) == 1:
         return rel.name in ROOT_FILES
+    if rel.parts[0] in {'docs', '.github'}:
+        return file.suffix in {'.md', '.yml'}
     if rel.parts[0] in {'web', 'scripts'}:
         return file.suffix in {'.html', '.css', '.js', '.mjs', '.json', '.py'}
     if rel.parts[0] == 'android':
