@@ -126,10 +126,10 @@ test('readings-only dashboard renders text without controls; stale numeric readi
 test('per-area/individual reading selection and missing removal only edit the draft', () => {
   const state = { readings: normalizeReadings(data) }; const draft = new Set(['sensor.missing']);
   let renders = 0; const main = create('main');
-  renderReadingSelection(main, draft, { state, create, check, t, render: () => renders++ });
+  renderReadingSelection(main, draft, { state, create, check, t, render: () => renders++, showSwitches: true, setShowSwitches() {} });
   const area = flatten(main).find(n => n.id === 'reading-area-0'); area.change(true);
-  assert.deepEqual([...draft], ['sensor.missing', 'switch.outlet', 'sensor.power', 'sensor.energy']);
-  flatten(main).find(n => n.id === 'reading-check-0-1').change(false);
+  assert.deepEqual([...draft], ['sensor.missing', 'sensor.power', 'sensor.energy', 'switch.outlet']);
+  flatten(main).find(n => n.id === 'reading-check-0-0').change(false);
   assert.equal(draft.has('sensor.power'), false);
   flatten(main).find(n => n.id === 'missing-reading-0').change(false);
   assert.equal(draft.has('sensor.missing'), false); assert.equal(renders, 3);

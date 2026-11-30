@@ -7,6 +7,7 @@ import { LightDrafts, renderLightControls } from './light-controls.js';
 var lightDrafts = new LightDrafts();
 import { renderReadingSelection, renderReadings } from './readings.js';
 var readingDraft = null;
+var showSwitches = null;
 var root = document.getElementById('app');
 var language = 'en';
 var draft = null;
@@ -71,7 +72,7 @@ function render() {
     if (passwordInput) passwordInput.value = '';
     passwordInput = null;
   }
-  if (credentialGeneration !== store.generation) { draft = null; readingDraft = null; }
+  if (credentialGeneration !== store.generation) { draft = null; readingDraft = null; showSwitches = null; }
   credentialGeneration = store.generation;
   if (state.view === 'connect' && (previousView !== 'connect' || !connectionDraft)) connectionDraft = credentialDraft(state);
   if (state.view === 'selection' && previousView !== 'selection') { draft = new Set(state.selectedIds); readingDraft = new Set(state.selectedReadingIds); }
@@ -179,7 +180,8 @@ function renderSelection(main) {
     var orphan = el('section', 'glass room'); grid.appendChild(orphan); orphan.appendChild(el('h2', '', t('missing'))); orphan.appendChild(description(t('missingHint')));
     missing.forEach(function (id, index) { orphan.appendChild(check(id, true, function () { draft.delete(id); render(); }, 'missing-' + index)); });
   }
-  renderReadingSelection(main, readingDraft, { state: store.state, create: el, check: check, t: t, render: render });
+  renderReadingSelection(main, readingDraft, { state: store.state, create: el, check: check, t: t, render: render,
+    showSwitches: showSwitches, setShowSwitches: function (value) { showSwitches = value; } });
   var actions = el('div', 'save-row'); actions.appendChild(button(t('save'), function () { store.saveSelection(Array.from(draft), Array.from(readingDraft)); }, 'button primary', store.state.busy)); main.appendChild(actions);
 }
 function lightStatus(light) {

@@ -122,3 +122,4 @@ footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 12px
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 @media (forced-colors: active) { .glass, .notice, .button, .light-button { border: 1px solid CanvasText; } }
+.reading-subheading { margin: 12px 0 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
