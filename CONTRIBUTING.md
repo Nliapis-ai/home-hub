@@ -25,7 +25,8 @@ Node.js 22 or newer is required.
 - `npm run test:native -- <test-device-serial> <private-PC-IPv4>` runs the
   on-device smoke test against a synthetic server. Use only a dedicated test
   device with an unconfigured Home Hub install; it replaces any saved connection.
-  See the README.
+  An Android emulator works well: pass `emulator-5554` and your PC's private LAN
+  address. See the README.
 - Android build: `npm run sync:android`, then the Gradle wrapper in `android/`
   (for example `assembleDebug`). This needs JDK 17 or newer and Android SDK 36.
 - `npm run check:release` checks bundled asset hashes and some hygiene rules.
