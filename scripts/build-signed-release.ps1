@@ -51,8 +51,12 @@ if ($preset) {
 if ($plain -cnotmatch '^[\x20-\x7E]+$') { Fail 'The password has non-ASCII characters (is the keyboard on Greek?). Try again in English.' }
 
 # keytool reads the password from standard input here, so it never appears in a command line.
-$null = $plain | & $keytool -list -keystore $KeyFile -alias $Alias 2>&1
-if ($LASTEXITCODE -ne 0) { $plain = $null; Fail 'The key file could not be opened with that password or alias.' }
+$previousPreference = $ErrorActionPreference
+$ErrorActionPreference = 'Continue'
+$null = $plain | & $keytool -list -keystore $KeyFile -alias $Alias 2>$null
+$keytoolExit = $LASTEXITCODE
+$ErrorActionPreference = $previousPreference
+if ($keytoolExit -ne 0) { $plain = $null; Fail 'The key file could not be opened with that password or alias.' }
 
 Step 'Signed release build'
 try {
