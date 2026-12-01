@@ -150,6 +150,11 @@ and setups are untested; synthetic-server tests do not establish compatibility.
 - The test connection was forgotten and the new app stopped after verification.
   No real Home Assistant, vendor account or smart light was used.
 
+Host checks run the real HTTPS transport against local TLS servers: a trusted
+certificate works, and an untrusted certificate or one for a different hostname is
+refused before the token is written. HTTPS against a real Home Assistant behind a
+public certificate (for example Nabu Casa or Let's Encrypt) is still untested.
+
 Remaining release gates include real Home Assistant version compatibility,
 HTTPS trust on supported Android versions, wider cancellation-race coverage,
 network interruption/resume, release signing and broader capability coverage.

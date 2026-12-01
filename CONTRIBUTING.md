@@ -14,7 +14,7 @@ Node.js 22 or newer is required.
 - Native checks (from the repository root, JDK 17 or newer):
 
   ```
-  javac -d android/tests/out android/tests/HostChecks.java android/app/src/main/java/org/homehub/dashboard/EndpointPolicy.java android/app/src/main/java/org/homehub/dashboard/Transport.java android/app/src/main/java/org/homehub/dashboard/AccessibilityPrefs.java
+  javac -d android/tests/out android/tests/HostChecks.java android/tests/TlsChecks.java android/app/src/main/java/org/homehub/dashboard/EndpointPolicy.java android/app/src/main/java/org/homehub/dashboard/Transport.java android/app/src/main/java/org/homehub/dashboard/AccessibilityPrefs.java
   java -cp android/tests/out org.homehub.dashboard.HostChecks android
   ```
 

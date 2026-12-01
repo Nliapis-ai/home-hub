@@ -33,6 +33,7 @@ public final class HostChecks {
             try { AccessibilityPrefs.fromValues(values[0], values[1], values[2]); throw new AssertionError("Accepted invalid prefs"); }
             catch (IllegalArgumentException expected) { check(true); }
         }
+        checks += TlsChecks.run(); // real Transport over loopback TLS: trusted, untrusted and wrong-hostname certificates
         if (args.length == 1) {
             java.nio.file.Path root = java.nio.file.Paths.get(args[0]);
             String activity = java.nio.file.Files.readString(root.resolve("app/src/main/java/org/homehub/dashboard/MainActivity.java"));
