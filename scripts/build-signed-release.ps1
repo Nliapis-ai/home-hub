@@ -22,7 +22,6 @@ function Step($message) { Write-Host "`n== $message" -ForegroundColor Cyan }
 
 if (-not $env:JAVA_HOME -or -not (Test-Path (Join-Path $env:JAVA_HOME 'bin\java.exe'))) { Fail 'Set JAVA_HOME to a JDK 17 or newer folder first.' }
 if (-not (Test-Path $KeyFile)) { Fail "Release key not found: $KeyFile" }
-$keytool = Join-Path $env:JAVA_HOME 'bin\keytool.exe'
 
 $dirty = git status --porcelain
 if ($dirty) {
@@ -50,14 +49,6 @@ if ($preset) {
 }
 if ($plain -cnotmatch '^[\x20-\x7E]+$') { Fail 'The password has non-ASCII characters (is the keyboard on Greek?). Try again in English.' }
 
-# keytool reads the password from standard input here, so it never appears in a command line.
-$previousPreference = $ErrorActionPreference
-$ErrorActionPreference = 'Continue'
-$null = $plain | & $keytool -list -keystore $KeyFile -alias $Alias 2>$null
-$keytoolExit = $LASTEXITCODE
-$ErrorActionPreference = $previousPreference
-if ($keytoolExit -ne 0) { $plain = $null; Fail 'The key file could not be opened with that password or alias.' }
-
 Step 'Signed release build'
 try {
   $env:HOME_HUB_KEYSTORE = $KeyFile
@@ -65,7 +56,7 @@ try {
   $env:HOME_HUB_KEYSTORE_PASSWORD = $plain
   $env:HOME_HUB_KEY_PASSWORD = $plain
   & (Join-Path $root 'android\gradlew.bat') -p android clean assembleRelease
-  if ($LASTEXITCODE -ne 0) { Fail 'The Gradle build failed.' }
+  if ($LASTEXITCODE -ne 0) { Fail 'The Gradle build failed. If the messages above mention the keystore or a password, the password or alias is wrong (keyboard on English?).' }
 } finally {
   Remove-Item Env:HOME_HUB_KEYSTORE, Env:HOME_HUB_KEY_ALIAS, Env:HOME_HUB_KEYSTORE_PASSWORD, Env:HOME_HUB_KEY_PASSWORD -ErrorAction SilentlyContinue
   $plain = $null
