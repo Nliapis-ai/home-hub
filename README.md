@@ -2,10 +2,16 @@
 
 A free, local-first Android dashboard for your own Home Assistant installation.
 
-**Alpha source preview, not a finished public release.** The first milestone is
-first-run setup, importing your own rooms and lights, selecting which lights to
-show, and an explicit offline demo. Do not use this preview for safety-critical
-equipment. Current verification results must be checked before distributing an APK.
+**Alpha.** A first signed pre-release is available:
+[v0.3.1-alpha](https://github.com/Nliapis-ai/home-hub/releases/tag/v0.3.1-alpha).
+It does first-run setup, imports your own rooms and lights, controls the lights
+you select (on/off, brightness, colour), shows power/energy readings read-only,
+and has an explicit offline demo. Do not use it for safety-critical equipment.
+
+Verify the download before installing. The release signer certificate SHA-256 is
+`9e29b197829477e413d64bc754775da101b9af23ae9ac1b4e6950a7f268674db` (also in
+[docs/release-cert.sha256](docs/release-cert.sha256)), and the APK hash is listed
+in the release's `SHA256SUMS.txt`.
 
 ## What you need
 
@@ -17,7 +23,7 @@ equipment. Current verification results must be checked before distributing an A
 - Network access from the Android device to Home Assistant.
 
 Maintainers: [docs/RELEASING.md](docs/RELEASING.md) describes owner-held release
-signing. No release APK has been published yet.
+signing.
 
 See [docs/DEVICES.md](docs/DEVICES.md) for adding Tapo, Hue and Govee devices to
 Home Assistant, [SECURITY.md](SECURITY.md) for the threat model and private
@@ -120,8 +126,9 @@ power/energy sensors. It passed 39 frontend tests, 74 native offline checks,
 browser tests, Android debug/release builds and debug lint. On the Huawei,
 synthetic tests verified true zero versus Unknown, readings-only dashboards,
 hiding stale sensor figures, recovery, and native rejection of non-light
-commands. The discovery template has not yet been evaluated by a real Home
-Assistant installation; synthetic-server tests do not establish that compatibility.
+commands. The discovery template has since worked once against one real Home
+Assistant installation (read-only, no commands sent). Other Home Assistant versions
+and setups are untested; synthetic-server tests do not establish compatibility.
 
 - The initial milestone passed 22 frontend tests and 46 offline native checks.
 - The 0.2.0 lighting preview then passed 31 frontend tests and 60 offline native
