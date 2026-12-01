@@ -30,6 +30,8 @@ in the release's `SHA256SUMS.txt`.
 Maintainers: [docs/RELEASING.md](docs/RELEASING.md) describes owner-held release
 signing.
 
+Install and first connection (English/Ελληνικά): [docs/INSTALL.md](docs/INSTALL.md).
+
 See [docs/DEVICES.md](docs/DEVICES.md) for adding Tapo, Hue and Govee devices to
 Home Assistant, [SECURITY.md](SECURITY.md) for the threat model and private
 reporting, and [CONTRIBUTING.md](CONTRIBUTING.md) to help.
