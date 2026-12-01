@@ -3,7 +3,7 @@
 A free, local-first Android dashboard for your own Home Assistant installation.
 
 **Alpha.** A first signed pre-release is available:
-[v0.3.1-alpha](https://github.com/Nliapis-ai/home-hub/releases/tag/v0.3.1-alpha).
+[v0.3.2-alpha](https://github.com/Nliapis-ai/home-hub/releases/tag/v0.3.2-alpha).
 It does first-run setup, imports your own rooms and lights, controls the lights
 you select (on/off, brightness, colour), shows power/energy readings read-only,
 and has an explicit offline demo. Do not use it for safety-critical equipment.

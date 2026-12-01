@@ -117,7 +117,7 @@ reconnect. Test the first release on a spare device if you can.
 1. All tests pass, CI is green, `git status` is clean, and the version is bumped
    (`versionCode` must never go down and should go up for every release; keep
    `versionName` and `package.json` equal).
-2. Tag the commit, for example `v0.3.1-alpha`.
+2. Tag the commit, for example `v0.3.2-alpha`.
 3. Create a GitHub release marked **pre-release**. Attach only:
    - `home-hub-<version>-alpha.apk` (a renamed copy of the verified `app-release.apk`)
    - `SHA256SUMS.txt` containing the APK SHA-256
