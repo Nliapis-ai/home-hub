@@ -1,6 +1,7 @@
 name: CI
 
-# Note: the Android build is checked locally for now, not in CI.
+# Note: the Android build is checked locally for now, not in CI. The offline Java host checks
+# (endpoint policy, parsers, preferences, TLS behaviour on loopback) do run here.
 
 on:
   push:
@@ -19,6 +20,15 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: 17
       - run: npm test
       - run: node scripts/sync-android.mjs
       - run: node scripts/check-release.mjs
+      - name: Java host checks
+        run: |
+          D=android/app/src/main/java/org/homehub/dashboard
+          javac -d android/tests/out android/tests/HostChecks.java android/tests/TlsChecks.java $D/EndpointPolicy.java $D/Transport.java $D/AccessibilityPrefs.java
+          java -cp android/tests/out org.homehub.dashboard.HostChecks
