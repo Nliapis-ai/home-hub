@@ -8,6 +8,8 @@ It does first-run setup, imports your own rooms and lights, controls the lights
 you select (on/off, brightness, colour), shows power/energy readings read-only,
 and has an explicit offline demo. Do not use it for safety-critical equipment.
 
+**Rooms:** each room card has one button that switches the room's available lights on or off, one at a time, stopping at the first light that does not reach the requested state. It is an explicit tap only (never dwell).
+
 **Accessibility (opt-in, Settings):** large buttons and text, and dwell: rest a mouse,
 pen or eye-control pointer on a light's on/off button, a bar fills, and the light is
 switched once. Touch is unchanged, dwell never sends brightness or colour, and it

@@ -71,7 +71,7 @@ export function isStale(state, now) {
   return state.failed || !state.updatedAt || now - state.updatedAt > 30000;
 }
 export function canCommand(state, light, now) {
-  return state.configured && !state.demo && !state.busy && !state.pending &&
+  return state.configured && !state.demo && !state.busy && !state.pending && !state.batch &&
     !isStale(state, now) && light.available && typeof light.on === 'boolean';
 }
 export function validateEndpoint(value, allowInsecure) {

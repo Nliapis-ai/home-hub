@@ -64,7 +64,7 @@ try {
     return result.result.value
   }
   await send('Runtime.enable'); await send('Network.enable'); await send('Page.enable')
-  await send('Emulation.setDeviceMetricsOverride', { width: 962, height: 602, deviceScaleFactor: 1, mobile: false })
+  await send('Emulation.setDeviceMetricsOverride', { width: 962, height: 900, deviceScaleFactor: 1, mobile: false })
 
   // Fake native bridge: a configured connection, two lights, in-memory commands, preferences kept in localStorage.
   const fake = `(() => {
@@ -170,6 +170,15 @@ try {
   await wait(2000)
   assert.equal(await arming('Lamp B'), false, 'Touch does not arm a dwell')
   await send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] })
+
+  // Room button: one explicit click switches only the lights that match, as plain on/off commands, and dwell never does it.
+  const before = await commands()
+  assert.equal(await evaluate("(()=>{const b=document.querySelector('#room-control-0');if(!b||b.disabled)return false;b.click();return true})()"), true, 'Room button is available')
+  await wait(1200)
+  assert.equal(await commands(), before + 1, 'Room button switched exactly the one matching light')
+  const roomSent = await evaluate("window.__log.filter(e=>e.op==='command').pop().input")
+  assert.deepEqual(roomSent, { entityId: 'light.a', on: false })
+  assert.equal(await evaluate("document.querySelector('#room-control-0').classList.contains('dwell-arming')"), false, 'The room button never dwells')
 
   assert.deepEqual(errors, [], 'Browser exceptions')
   assert.deepEqual(external, [], 'Unexpected external browser requests')

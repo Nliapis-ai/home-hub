@@ -28,7 +28,7 @@ var demoDevices = { areas: [{ id: 'sample-a', name: 'Living room' }, { id: 'samp
 export class HubStore {
   constructor(bridge, changed, clock) {
     this.bridge = bridge; this.changed = changed || function () {}; this.clock = clock || Date.now;
-    this.generation = 0; this.readSequence = 0; this.pendingConnectId = null;
+    this.generation = 0; this.readSequence = 0; this.pendingConnectId = null; this.batchActive = false;
     this.state = { configured: false, demo: false, selectedIds: [], selectedReadingIds: [], lights: [], readings: [], updatedAt: 0,
       failed: false, busy: false, pending: null, message: '', url: '', allowInsecure: false, view: 'connect' };
   }
@@ -36,6 +36,7 @@ export class HubStore {
   newSession() {
     this.generation++; this.bridge.reset(); this.readSequence++;
     this.state.pending = null; this.state.busy = false; this.state.updatedAt = 0; this.state.failed = false;
+    this.batchActive = false; this.state.batch = false;
   }
   applyConfig(config) {
     this.state.configured = config.configured === true;
@@ -152,10 +153,13 @@ export class HubStore {
     } catch (e) { if (gen === this.generation) this.state.message = e.message; }
     finally { if (gen === this.generation) { this.state.busy = false; this.emit(); } }
   }
-  async command(id, action) {
+  command(id, action) { return this.sendCommand(id, action, false); }
+  // Internal: only setRoom passes batch=true, so its own sequential commands are not blocked by the batch lock.
+  async sendCommand(id, action, batch) {
+    var gate = batch === true ? function (state) { return Object.assign({}, state, { batch: false }); } : function (state) { return state; };
     if (typeof id !== 'string' || !/^light\.[a-z0-9_]+$/.test(id)) return;
     var light = this.state.lights.filter(function (l) { return l.id === id; })[0];
-    if (!light || this.state.selectedIds.indexOf(id) < 0 || !canCommand(this.state, light, this.clock()) || !commandPayload(light, action)) return;
+    if (!light || this.state.selectedIds.indexOf(id) < 0 || !canCommand(gate(this.state), light, this.clock()) || !commandPayload(light, action)) return;
     var gen = this.generation;
     var pending = { id: id, phase: 'sending' };
     this.state.pending = pending; this.state.message = 'SENDING'; this.emit();
@@ -163,7 +167,7 @@ export class HubStore {
     light = this.state.lights.filter(function (l) { return l.id === id; })[0];
     var payload = light && commandPayload(light, action);
     if (gen !== this.generation || this.state.pending !== pending) return;
-    if (!payload || this.state.selectedIds.indexOf(id) < 0 || !canCommand(Object.assign({}, this.state, { pending: null }), light, this.clock())) {
+    if (!payload || this.state.selectedIds.indexOf(id) < 0 || !canCommand(Object.assign({}, gate(this.state), { pending: null }), light, this.clock())) {
       this.state.pending = null; this.state.message = ''; this.emit(); return;
     }
     try { await this.bridge.request('command', payload); }
@@ -175,6 +179,34 @@ export class HubStore {
     this.state.pending = { id: id, phase: 'checking' };
     if (this.state.message === 'SENDING') this.state.message = 'CHECKING';
     this.emit(); await this.refresh();
+  }
+  // One explicit tap switches the eligible lights of one room, one command at a time, never retried. It stops at the first
+  // light whose refreshed state is not the requested one (failed, unknown or slow device), so a fault never fans out.
+  async setRoom(ids, on) {
+    if (typeof on !== 'boolean' || !Array.isArray(ids) || this.batchActive) return;
+    var self = this; var gen = this.generation;
+    var seen = new Set();
+    var targets = ids.filter(function (id) {
+      if (typeof id !== 'string' || !/^light\.[a-z0-9_]+$/.test(id) || seen.has(id)) return false;
+      seen.add(id); return self.state.selectedIds.indexOf(id) >= 0;
+    });
+    function lookup(id) { return self.state.lights.filter(function (l) { return l.id === id; })[0]; }
+    targets = targets.filter(function (id) { var l = lookup(id); return l && l.available && typeof l.on === 'boolean' && l.on !== on; });
+    if (!targets.length || !canCommand(this.state, lookup(targets[0]), this.clock())) return;
+    this.batchActive = true; this.state.batch = true; this.emit();
+    try {
+      for (var i = 0; i < targets.length; i++) {
+        if (gen !== this.generation) return;
+        var light = lookup(targets[i]);
+        if (!light || light.on === on) continue;
+        await this.sendCommand(targets[i], { on: on }, true);
+        if (gen !== this.generation) return;
+        var after = lookup(targets[i]);
+        if (this.state.pending || !after || after.on !== on) { if (!this.state.pending) this.state.message = 'ROOM_STOPPED'; break; }
+      }
+    } finally {
+      if (gen === this.generation) { this.batchActive = false; this.state.batch = false; this.emit(); }
+    }
   }
   async disconnect() {
     if (this.state.busy) return;

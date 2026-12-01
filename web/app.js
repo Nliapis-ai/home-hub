@@ -205,7 +205,7 @@ function renderDashboard(main) {
   var age = state.updatedAt ? Math.max(0, Math.floor((Date.now() - state.updatedAt) / 1000)) : null;
   var freshness = state.demo ? t('demoStatus') : stale ? t('stale') : age < 5 ? t('fresh') : (language === 'el' ? 'Ενημέρωση πριν ' : 'Updated ') + age + (language === 'el' ? ' δευτ.' : 's ago');
   toolbar.appendChild(el('span', stale && !state.demo ? 'status stale' : 'status', freshness));
-  toolbar.appendChild(button(t('refresh'), refresh, 'quiet', refreshBusy || state.busy || state.demo));
+  toolbar.appendChild(button(t('refresh'), refresh, 'quiet', refreshBusy || state.busy || state.demo || state.batch === true));
   toolbar.appendChild(button(t('edit'), function () { go('selection'); }, 'quiet', state.busy));
   var selected = state.lights.filter(function (l) { return state.selectedIds.indexOf(l.id) >= 0; });
   var c = counts(state.lights, state.selectedIds);
@@ -219,6 +219,13 @@ function renderDashboard(main) {
     var card = el('section', 'glass room'); grid.appendChild(card);
     var top = el('div', 'room-heading'); top.appendChild(el('span', 'room-symbol', '0' + (index + 1))); top.appendChild(el('h2', '', group.name || t('unassigned'))); card.appendChild(top);
     card.appendChild(el('p', 'hint', (stale && !state.demo ? t('stale') + ' · ' : '') + roomSummary(group.lights)));
+    var roomOn = group.lights.some(function (l) { return l.available && l.on === true; });
+    var roomTargets = group.lights.filter(function (l) { return l.available && typeof l.on === 'boolean' && l.on === roomOn; });
+    var roomLabel = t(roomOn ? 'roomOff' : 'roomOn') + ' (' + roomTargets.length + ')';
+    var roomControl = button(roomLabel, function () { store.setRoom(roomTargets.map(function (l) { return l.id; }), !roomOn); }, 'quiet room-button',
+      !roomTargets.length || !canCommand(state, roomTargets[0], Date.now()));
+    roomControl.id = 'room-control-' + index; roomControl.setAttribute('aria-label', (group.name || t('unassigned')) + ': ' + roomLabel);
+    card.appendChild(roomControl);
     group.lights.forEach(function (light, lightIndex) {
       var row = el('div', 'device'); var info = el('div', 'device-info');
       info.appendChild(el('strong', '', light.name)); info.appendChild(el('span', 'light-state', lightStatus(light))); row.appendChild(info);
