@@ -42,6 +42,21 @@ they never appear in a command line or in shell history.
 
 ## 2. Build a signed release
 
+**Easiest way:** run the helper script in your own terminal (with `JAVA_HOME` set
+to a JDK 17 or newer). It runs the tests, asks for the key password, builds with
+`clean assembleRelease`, clears the password afterwards, verifies the signature,
+and writes the APK and its checksum into the git-ignored `verification\` folder.
+Switch the keyboard to English before typing the password.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\build-signed-release.ps1
+```
+
+Pass `-KeyFile` and `-Alias` if your key is somewhere else or named differently.
+Read the script first; it is short. The manual steps below do the same thing.
+
+### Manual steps
+
 Do the checks first, **without** any key variables in the environment:
 
 ```powershell
