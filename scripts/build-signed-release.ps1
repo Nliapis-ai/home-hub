@@ -23,6 +23,16 @@ function Step($message) { Write-Host "`n== $message" -ForegroundColor Cyan }
 if (-not $env:JAVA_HOME -or -not (Test-Path (Join-Path $env:JAVA_HOME 'bin\java.exe'))) { Fail 'Set JAVA_HOME to a JDK 17 or newer folder first.' }
 if (-not (Test-Path $KeyFile)) { Fail "Release key not found: $KeyFile" }
 
+# apksigner needs the SDK folder. Use ANDROID_HOME, or fall back to sdk.dir in android/local.properties.
+if (-not $env:ANDROID_HOME -and -not $env:ANDROID_SDK_ROOT) {
+  $props = Join-Path $root 'android\local.properties'
+  if (Test-Path $props) {
+    $line = Get-Content $props | Where-Object { $_ -match '^sdk\.dir=' } | Select-Object -First 1
+    if ($line) { $env:ANDROID_HOME = ($line -replace '^sdk\.dir=', '') -replace '\\\\', '\' -replace '\\:', ':' }
+  }
+}
+if (-not $env:ANDROID_HOME -and -not $env:ANDROID_SDK_ROOT) { Fail 'Android SDK not found. Set ANDROID_HOME to your SDK folder.' }
+
 $dirty = git status --porcelain
 if ($dirty) {
   Write-Host 'Warning: the working tree has uncommitted changes:' -ForegroundColor Yellow
