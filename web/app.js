@@ -7,6 +7,11 @@ import { LightDrafts, renderLightControls } from './light-controls.js';
 var lightDrafts = new LightDrafts();
 import { renderReadingSelection, renderReadings } from './readings.js';
 var readingDraft = null;
+import { DEFAULT_PREFS, normalizePrefs, nextDwellMs, dwellPointer, DwellTracker } from './accessibility.js';
+var prefs = DEFAULT_PREFS;
+var prefsFailed = false;
+var prefsSeq = 0;
+var dwellTracker = new DwellTracker();
 var showSwitches = null;
 var root = document.getElementById('app');
 var language = 'en';
@@ -19,6 +24,8 @@ var connectionDraft = null;
 var passwordInput = null;
 var credentialGeneration = 0;
 var bridge = new Bridge(window);
+// Preferences are device-level: a separate bridge so a connection change never cancels them.
+var prefsBridge = new Bridge(window);
 var store = new HubStore(bridge, render);
 function t(key) { return translate(language, key); }
 function el(tag, cls, text) {
@@ -65,6 +72,8 @@ function refresh() {
 }
 function render() {
   var active = document.activeElement && document.activeElement.id;
+  dwellTracker.invalidate();
+  document.documentElement.classList.toggle('a11y-large', prefs.largeTargets);
   buttonNumber = 0;
   var state = store.state;
   lightDrafts.sync(store.generation, state.lights, state.selectedIds);
@@ -217,6 +226,7 @@ function renderDashboard(main) {
       var label = pending ? t(state.pending.phase === 'sending' ? 'sending' : 'checking') : t(light.on === true ? 'turnOff' : 'turnOn');
       var control = button(label, function () { store.command(light.id); }, light.on === true ? 'light-button lit' : 'light-button', !canCommand(state, light, Date.now()));
       control.id = 'control-' + index + '-' + lightIndex; control.setAttribute('aria-label', light.name + ': ' + label);
+      if (prefs.dwell) attachDwell(control, light.id);
       row.appendChild(control); card.appendChild(row);
       var extra = renderLightControls(light, lightDrafts.get(light), {
         create: el, button: button, t: t, state: state, now: Date.now(),
@@ -227,6 +237,46 @@ function renderDashboard(main) {
   });
   renderReadings(main, { state: state, create: el, t: t, now: Date.now() });
   if (state.demo) main.appendChild(el('p', 'hint', t('demoReadOnly')));
+}
+document.addEventListener('pointermove', function (event) { if (dwellPointer(event) && event.isTrusted) dwellTracker.move(event.clientX, event.clientY); }, true);
+document.documentElement.addEventListener('pointerleave', function () { dwellTracker.leaveWindow(); });
+function attachDwell(node, lightId) {
+  function leave() { dwellTracker.end(lightId); }
+  function arm(event) {
+    if (!dwellPointer(event) || !event.isTrusted || node.disabled) return;
+    dwellTracker.begin(lightId, prefs.dwellMs, {
+      start: function () { node.style.setProperty('--dwell-ms', prefs.dwellMs + 'ms'); node.classList.add('dwell-arming'); },
+      cancel: function () { node.classList.remove('dwell-arming'); },
+      fire: function () {
+        var current = store.state.lights.filter(function (l) { return l.id === lightId; })[0];
+        // Same gates as a tap: fresh data, available light, nothing else pending.
+        if (!current || node.disabled || !node.isConnected || !canCommand(store.state, current, Date.now())) return;
+        store.command(lightId);
+      }
+    });
+  }
+  node.addEventListener('pointerenter', arm);
+  node.addEventListener('pointermove', arm);
+  node.addEventListener('pointerleave', leave);
+  node.addEventListener('pointercancel', leave);
+}
+function setPrefs(next) {
+  var seq = ++prefsSeq; prefs = normalizePrefs(next); prefsFailed = false; render();
+  if (!bridge.available) return;
+  prefsBridge.request('setPrefs', prefs).then(function (saved) {
+    if (seq === prefsSeq) { prefs = normalizePrefs(saved); render(); }
+  }).catch(function () { if (seq === prefsSeq) { prefsFailed = true; render(); } });
+}
+function renderAccessibility(main) {
+  var panel = el('section', 'glass settings-panel a11y-panel'); main.appendChild(panel);
+  panel.appendChild(el('h2', '', t('accessibility')));
+  panel.appendChild(check(t('largeTargets'), prefs.largeTargets, function (value) { setPrefs({ largeTargets: value, dwell: prefs.dwell, dwellMs: prefs.dwellMs }); }, 'pref-large'));
+  panel.appendChild(check(t('dwell'), prefs.dwell, function (value) { setPrefs({ largeTargets: prefs.largeTargets, dwell: value, dwellMs: prefs.dwellMs }); }, 'pref-dwell'));
+  panel.appendChild(button(t('dwellTime') + ': ' + String(prefs.dwellMs / 1000).replace('.', language === 'el' ? ',' : '.') + ' ' + t('dwellSeconds'), function () {
+    setPrefs({ largeTargets: prefs.largeTargets, dwell: prefs.dwell, dwellMs: nextDwellMs(prefs.dwellMs) });
+  }, 'button', !prefs.dwell));
+  panel.appendChild(el('p', 'hint', t('dwellHint')));
+  if (prefsFailed) panel.appendChild(el('p', 'notice', t('prefsFailed')));
 }
 function renderSettings(main) {
   heading(main, t('settingsTitle'));
@@ -240,11 +290,14 @@ function renderSettings(main) {
     confirm.appendChild(button(t('cancel'), function () { confirming = false; render(); }, 'button'));
     confirm.appendChild(button(t('yesForget'), function () { confirming = false; draft = null; store.disconnect(); }, 'button danger', store.state.busy)); panel.appendChild(confirm);
   }
+  renderAccessibility(main);
 }
 setInterval(function () {
+  if (dwellTracker.active) return; // never cancel a dwell in progress with a background refresh
   if (!document.hidden && store.state.configured && !store.state.demo && store.state.view !== 'connect') refresh();
 }, 15000);
 setInterval(function () {
+  if (dwellTracker.active) return;
   if (!document.hidden && store.state.view === 'dashboard' && !store.state.demo && store.state.updatedAt) render();
 }, 5000);
 document.addEventListener('visibilitychange', function () {
@@ -252,3 +305,13 @@ document.addEventListener('visibilitychange', function () {
   if (!document.hidden) { render(); refresh(); }
 });
 store.init();
+function loadPrefs(retry) {
+  var seq = prefsSeq;
+  prefsBridge.request('getPrefs').then(function (saved) {
+    if (seq === prefsSeq) { prefs = normalizePrefs(saved); render(); }
+  }).catch(function () {
+    if (seq !== prefsSeq) return;
+    if (retry) setTimeout(function () { loadPrefs(false); }, 1000); else { prefsFailed = true; render(); }
+  });
+}
+if (bridge.available) loadPrefs(true);

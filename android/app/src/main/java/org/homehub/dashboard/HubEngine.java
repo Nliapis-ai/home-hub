@@ -12,6 +12,8 @@ final class HubEngine {
     private final Reply reply;
     private final ThreadPoolExecutor workers = new ThreadPoolExecutor(2, 2, 0, TimeUnit.SECONDS, new SynchronousQueue<>());
     private JSONObject saved;
+    private final android.util.AtomicFile prefsFile;
+    private AccessibilityPrefs prefs;
     private final Map<String,JSONObject> inventory = new HashMap<>();
     private final Map<String,JSONObject> readingInventory = new HashMap<>();
     private final java.util.concurrent.atomic.AtomicLong generation = new java.util.concurrent.atomic.AtomicLong();
@@ -24,6 +26,9 @@ final class HubEngine {
     private static final String TEMPLATE = "{\"lights\":[{% for s in states.light %}{\"id\":{{ s.entity_id | to_json }},\"name\":{{ s.name | to_json }},\"state\":{{ s.state | to_json }},\"available\":{{ (s.state not in ['unavailable','unknown']) | to_json }},\"on\":{{ (s.state == 'on') | to_json }},\"brightness\":{{ s.attributes.get('brightness', none) | to_json }},\"supportedColorModes\":{{ s.attributes.get('supported_color_modes', []) | to_json }},\"areaId\":{{ area_id(s.entity_id) | to_json }},\"areaName\":{{ area_name(s.entity_id) | to_json }}}{% if not loop.last %},{% endif %}{% endfor %}],\"readings\":[{% set readings = (states.switch | list) + (states.sensor | selectattr('attributes.device_class', 'defined') | selectattr('attributes.device_class', 'in', ['power', 'energy']) | list) %}{% for s in readings %}{\"id\":{{ s.entity_id | to_json }},\"name\":{{ s.name | to_json }},\"domain\":{{ s.domain | to_json }},\"deviceClass\":{{ s.attributes.get('device_class', '') | to_json }},\"state\":{{ s.state | to_json }},\"unit\":{{ s.attributes.get('unit_of_measurement', '') | to_json }},\"available\":{{ (s.state not in ['unavailable','unknown']) | to_json }},\"areaId\":{{ area_id(s.entity_id) | to_json }},\"areaName\":{{ area_name(s.entity_id) | to_json }}}{% if not loop.last %},{% endif %}{% endfor %}]}";
     HubEngine(Context context, Reply reply) {
         this.reply = reply; store = new CredentialStore(context);
+        prefsFile = new android.util.AtomicFile(new java.io.File(context.getNoBackupFilesDir(), "accessibility.prefs"));
+        try { prefs = AccessibilityPrefs.decode(new String(prefsFile.readFully(), java.nio.charset.StandardCharsets.US_ASCII)); }
+        catch (Exception ignored) { prefs = AccessibilityPrefs.DEFAULTS; }
         try { String value = store.load(); if (value != null) saved = new JSONObject(value); }
         catch (Exception ignored) { saved = null; store.clear(); }
     }
@@ -31,6 +36,7 @@ final class HubEngine {
     void close() { closed = true; generation.incrementAndGet(); workers.shutdownNow(); }
     void request(String id, String operation, String payload) {
         if (closed || id == null || id.length() > 128) return;
+        if ("getPrefs".equals(operation) || "setPrefs".equals(operation)) { handlePrefs(id, operation, payload); return; }
         long epoch = generation.get();
         // Invalidate before waiting on the socket gate; serialize only with vault commits.
         boolean cancel = "cancelConnect".equals(operation);
@@ -58,6 +64,22 @@ final class HubEngine {
             synchronized (sessionCommit) { epoch = generation.incrementAndGet(); }
         }
         synchronized (this) { requestLocked(id, operation, payload, epoch); }
+    }
+    // Device preferences are independent of the connection session: no epoch, busy or saved-connection logic,
+    // and the reply is addressed to the current generation so a connection change cannot turn success into STALE_SESSION.
+    private void handlePrefs(String id, String operation, String payload) {
+        long epoch = generation.get();
+        try {
+            if ("setPrefs".equals(operation)) {
+                if (payload == null || payload.length() > 1024) throw new IllegalArgumentException();
+                JSONObject input = new JSONObject(payload);
+                AccessibilityPrefs next = AccessibilityPrefs.fromValues(input.opt("largeTargets"), input.opt("dwell"), input.opt("dwellMs"));
+                savePrefs(next);
+                synchronized (this) { prefs = next; }
+            }
+            success(id, prefsJson(), generation.get());
+        } catch (IllegalArgumentException | JSONException e) { fail(id, "INVALID_REQUEST", generation.get());
+        } catch (Exception e) { fail(id, "STORAGE_OR_RESPONSE", generation.get()); }
     }
     private void requestLocked(String id, String operation, String payload, long epoch) {
         try {
@@ -296,6 +318,14 @@ final class HubEngine {
         JSONArray selectedReadings = saved == null ? null : saved.optJSONArray("selectedReadingIds");
         result.put("selectedReadingIds", selectedReadings == null ? new JSONArray() : selectedReadings);
         if (saved != null) result.put("url", saved.getString("url")); return result;
+    }
+    private synchronized JSONObject prefsJson() throws JSONException {
+        return new JSONObject().put("largeTargets", prefs.largeTargets).put("dwell", prefs.dwell).put("dwellMs", prefs.dwellMs);
+    }
+    private void savePrefs(AccessibilityPrefs value) throws java.io.IOException {
+        java.io.FileOutputStream out = null;
+        try { out = prefsFile.startWrite(); out.write(value.encode().getBytes(java.nio.charset.StandardCharsets.US_ASCII)); prefsFile.finishWrite(out); }
+        catch (java.io.IOException e) { if (out != null) prefsFile.failWrite(out); throw e; }
     }
     private void success(String id, Object data, long epoch) { reply.deliver(id, true, data, null, epoch); }
     private void fail(String id, String code, long epoch) { reply.deliver(id, false, null, epoch == generation.get() ? code : "STALE_SESSION", epoch); }

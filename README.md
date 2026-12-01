@@ -8,6 +8,11 @@ It does first-run setup, imports your own rooms and lights, controls the lights
 you select (on/off, brightness, colour), shows power/energy readings read-only,
 and has an explicit offline demo. Do not use it for safety-critical equipment.
 
+**Accessibility (opt-in, Settings):** large buttons and text, and dwell: rest a mouse,
+pen or eye-control pointer on a light's on/off button, a bar fills, and the light is
+switched once. Touch is unchanged, dwell never sends brightness or colour, and it
+needs a real pointer movement before it arms. Not yet tested on a real device.
+
 Verify the download before installing. The release signer certificate SHA-256 is
 `9e29b197829477e413d64bc754775da101b9af23ae9ac1b4e6950a7f268674db` (also in
 [docs/release-cert.sha256](docs/release-cert.sha256)), and the APK hash is listed

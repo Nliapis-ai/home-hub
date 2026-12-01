@@ -107,7 +107,7 @@ model. There is no per-brand code in Home Hub.
   commands are then not encrypted in transit. Use it only on a network you trust.
 - **Token revoked or rejected:** create a new token in the HA profile and enter
   it again in Home Hub. Use "Forget" in Home Hub settings to remove the stored
-  connection. Revoking a token in HA is a separate step done on the server.
+  connection (accessibility settings are device preferences and are kept). Revoking a token in HA is a separate step done on the server.
 
 ## Trademarks
 

@@ -9,10 +9,12 @@ Node.js 22 or newer is required.
 - `npm test` runs the web unit tests.
 - `npm run test:browser` runs the browser test. It needs Chrome installed
   (set `CHROME` to another compatible executable if needed).
+- `npm run test:a11y` runs the accessibility browser test (fake bridge, real
+  mouse events). It needs Chrome installed and takes about 40 seconds.
 - Native checks (from the repository root, JDK 17 or newer):
 
   ```
-  javac -d android/tests/out android/tests/HostChecks.java android/app/src/main/java/org/homehub/dashboard/EndpointPolicy.java android/app/src/main/java/org/homehub/dashboard/Transport.java
+  javac -d android/tests/out android/tests/HostChecks.java android/app/src/main/java/org/homehub/dashboard/EndpointPolicy.java android/app/src/main/java/org/homehub/dashboard/Transport.java android/app/src/main/java/org/homehub/dashboard/AccessibilityPrefs.java
   java -cp android/tests/out org.homehub.dashboard.HostChecks android
   ```
 

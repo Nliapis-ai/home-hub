@@ -21,6 +21,18 @@ public final class HostChecks {
         Method line = Transport.class.getDeclaredMethod("line", InputStream.class); line.setAccessible(true);
         check("HTTP/1.1 200 OK".equals(line.invoke(null, new ByteArrayInputStream("HTTP/1.1 200 OK\r\n".getBytes("US-ASCII")))));
         try { line.invoke(null, new ByteArrayInputStream("unfinished".getBytes("US-ASCII"))); throw new AssertionError(); } catch (InvocationTargetException e) { check(e.getCause() instanceof EOFException); }
+        AccessibilityPrefs ok = AccessibilityPrefs.fromValues(true, false, 2000);
+        check(ok.largeTargets && !ok.dwell && ok.dwellMs == 2000 && "v1 1 0 2000".equals(ok.encode()));
+        check(AccessibilityPrefs.decode(ok.encode()).dwellMs == 2000 && AccessibilityPrefs.decode(ok.encode()).largeTargets);
+        for (String bad : new String[]{null, "", "v1 1 0 2001", "v2 1 0 2000", "v1 2 0 2000", "v1 1 0 20000", "v1 1 0 2000 x", "v1 1 0 -1500", "x".repeat(64)}) {
+            AccessibilityPrefs fallback = AccessibilityPrefs.decode(bad);
+            check(!fallback.largeTargets && !fallback.dwell && fallback.dwellMs == 1500);
+        }
+        Object[][] invalid = {{"true", false, 1500}, {true, 1, 1500}, {true, false, 1500L}, {true, false, 1500.0}, {true, false, 999}, {true, false, null}, {null, false, 1500}};
+        for (Object[] values : invalid) {
+            try { AccessibilityPrefs.fromValues(values[0], values[1], values[2]); throw new AssertionError("Accepted invalid prefs"); }
+            catch (IllegalArgumentException expected) { check(true); }
+        }
         if (args.length == 1) {
             java.nio.file.Path root = java.nio.file.Paths.get(args[0]);
             String activity = java.nio.file.Files.readString(root.resolve("app/src/main/java/org/homehub/dashboard/MainActivity.java"));
@@ -35,6 +47,13 @@ public final class HostChecks {
             check(engine.contains("if (command && epoch == generation.get()) uncertain = true"));
             check(engine.contains("(!inventory.containsKey(value) && !selected(value)) || !seen.add(value)"));
             check(engine.contains("light == null || !selected(entity) || !light.getBoolean(\"available\")"));
+            // Preference operations never touch the connection, token or network and bypass the session/busy gates.
+            engine = engine.replace("\r\n", "\n");
+            String prefsOps = engine.substring(engine.indexOf("private void handlePrefs("), engine.indexOf("private void requestLocked("));
+            check(!prefsOps.contains("saved") && !prefsOps.contains("Transport") && !prefsOps.contains("store.") && !prefsOps.contains("requireCurrent"));
+            check(prefsOps.indexOf("savePrefs(next)") > 0 && prefsOps.indexOf("savePrefs(next)") < prefsOps.indexOf("prefs = next"));
+            check(engine.contains("if (\"getPrefs\".equals(operation) || \"setPrefs\".equals(operation)) { handlePrefs(id, operation, payload); return; }"));
+            check(!engine.substring(engine.indexOf("if (\"disconnect\".equals(operation)) {"), engine.indexOf("if (\"cancelConnect\".equals(operation)) {")).contains("prefs"));
             // Static source guards only: these do not execute Android/JSONObject command validation.
             String command = engine.substring(engine.indexOf("if (\"command\".equals(operation)) {"), engine.indexOf("commandActive = true;"));
             check(command.contains("Arrays.asList(\"on\", \"entityId\", \"brightness\", \"rgb\").contains(field)"));

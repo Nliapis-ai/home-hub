@@ -26,6 +26,9 @@ are not backported.
 
 - The Home Assistant token is stored on the device in encrypted form. The web
   layer (JavaScript) does not store the token.
+- Accessibility settings (large targets, dwell on/off and time) are kept in a small plain
+  file on the device. It holds no secret and is not removed by "Forget". Dwell
+  only ever sends the same on/off light command as a tap, after a visible countdown.
 - Plain HTTP is off by default. It is opt-in, and only for private LAN addresses.
   It does not encrypt credentials or commands, so use it only on a trusted network.
 - The native WebView bridge is available only to the web files bundled inside
